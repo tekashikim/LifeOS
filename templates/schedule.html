@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Schedule | LifeOS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-icon">L</div>
+            <div>
+                <h1>LifeOS</h1>
+                <p>My Personal Schedule</p>
+            </div>
+        </div>
+
+        <a href="/" style="color: white;">Back to Dashboard</a>
+    </header>
+
+    <main class="container">
+        <section class="welcome">
+            <p class="eyebrow">MY DAILY PLANNER</p>
+            <h2>My Schedule</h2>
+            <p>Plan your day, organize activities and stay focused on your goals.</p>
+        </section>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <section class="dashboard-card" style="margin-top: 20px;">
+                    {% for message in messages %}
+                        <p>{{ message }}</p>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        <section class="section-heading">
+            <h2>Add an activity</h2>
+            <p>Enter the details of something you need to do.</p>
+        </section>
+        <div class="schedule-filters">
+           <button type="button" class="primary-button schedule-filter active" data-filter="all">All activities</button>
+            <button type="button" class="secondary-button schedule-filter"data-filter="today">Today</button>
+            <button type="button" class="secondary-button schedule-filter"data-filter="upcoming">Upcoming</button>
+            <button type="button" class="secondary-button schedule-filter"data-filter="past">Past</button>
+        </div>
+        <section class="dashboard-card">
+            <form action="{{ url_for('add_schedule') }}" method="POST">
+                <div class="form-group">
+                    <label for="title">Activity name</label>
+                    <input type="text" id="title" name="title"
+                           placeholder="e.g. Software Engineering study" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" placeholder="e.g. Review chapter 5 of the textbook"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="activity_date">Date</label>
+                    <input type="date" id="activity_date" name="activity_date" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="start_time">Start time</label>
+                    <input type="time" id="start_time" name="start_time" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="end_time">End time</label>
+                    <input type="time" id="end_time" name="end_time" required>
+                </div>
+
+                <button type="submit" class="primary-button">Save activity</button>
+            </form>
+        </section>
+
+        <section class="section-heading">
+            <h2>Your activities</h2>
+            <p>Activities saved in your LifeOS database.</p>
+        </section>
+
+        {% if activities %}
+            <section class="dashboard-grid">
+                {% for activity in activities %}
+                <article class="dashboard-card schedule-activity" data-date="{{ activity['activity_date'] }}"></article>
+                        <span class="card-label">{{ activity['status'] }}</span>
+                        <h3>{{ activity['title'] }}</h3>
+                        {% if activity['description'] %}
+                        <p>{{ activity['description'] }}</p>
+                        {% endif %}
+                        <p>
+                            <strong>Date:</strong> {{ activity['activity_date'] }}<br>
+                            <strong>Start:</strong> {{ activity['start_time'] }}<br>
+                            <strong>End:</strong> {{ activity['end_time'] }}
+                        </p>
+
+                        <form action="{{ url_for('complete_schedule', activity_id=activity['id']) }}"
+                        method="POST">
+                        <button type="submit" class="primary-button">
+                            {% if activity['status'] == 'Completed' %}
+                            Mark as pending
+                            {% else %}
+                            Mark as completed
+                            {% endif %}
+                        </button>
+                    </form>
+                    <form action="{{ url_for('delete_schedule', activity_id=activity['id']) }}" method="POST" style="display: inline;">
+                        <button type="submit" class="secondary-button" onclick="return confirm('Are you sure you want to delete this activity?');">
+                            Delete
+                        </button>
+                    </form>
+                </article>
+                {% endfor %}
+            </section>
+        {% else %}
+            <section class="dashboard-card">
+                <p>No activities saved yet. Add your first activity above.</p>
+            </section>
+        {% endif %}
+    </main>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
+

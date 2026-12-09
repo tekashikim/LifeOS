@@ -1,0 +1,411 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111827">
+    <meta name="description" content="LifeOS — your personal life, tasks, schedule and business management dashboard.">
+
+    <title>LifeOS | Personal Life &amp; Business Management</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="app-container">
+
+        <!-- TOP NAVIGATION -->
+
+        <header class="topbar">
+            <a href="{{ url_for('home') }}" class="brand">
+                <span class="brand-mark">L</span>
+                <span>LifeOS</span>
+            </a>
+
+            <nav class="topbar-actions" aria-label="Main navigation">
+                <a href="{{ url_for('home') }}" class="nav-link">Dashboard</a>
+                <a href="{{ url_for('schedule') }}" class="nav-link">Schedule</a>
+                <a href="{{ url_for('tasks') }}" class="nav-link">Tasks</a>
+
+                <button
+                    id="theme-toggle"
+                    class="primary-button"
+                    type="button"
+                    aria-label="Toggle light and dark mode"
+                >
+                    Switch to dark mode
+                </button>
+            </nav>
+        </header>
+
+        <main class="dashboard-main">
+
+            <!-- WELCOME SECTION -->
+
+            <section class="welcome-section">
+                <div>
+                    <span class="card-label">YOUR PERSONAL WORKSPACE</span>
+
+                    <h1>Welcome to LifeOS</h1>
+
+                    <p>
+                        Organize your life, manage your responsibilities,
+                        and make progress toward your goals.
+                    </p>
+                </div>
+                
+                <div class="live-clock-card">
+                    <p class="card-label">CURRENT DATE &amp; TIME</p>
+                    <h3 id="lifeos-clock">Loading time...</h3>
+                    <p id="lifeos-date">Loading date...</p>
+                </div>
+
+                <div class="welcome-actions">
+                    <a href="{{ url_for('tasks') }}" class="primary-button">
+                        Manage tasks
+                    </a>
+
+                    <a href="{{ url_for('schedule') }}" class="secondary-button">
+                        View schedule
+                    </a>
+                </div>
+            </section>
+
+            <!-- PRODUCTIVITY OVERVIEW -->
+
+            <section class="section-heading">
+                <h2>Productivity Overview</h2>
+                <p>A quick look at your current tasks and progress.</p>
+            </section>
+
+            <section class="dashboard-grid">
+
+                <article class="dashboard-card">
+                    <span class="card-label">TOTAL TASKS</span>
+                    <h3>{{ total_tasks }}</h3>
+                    <p>All tasks in your workspace.</p>
+                </article>
+
+                <article class="dashboard-card">
+                    <span class="card-label">COMPLETED</span>
+                    <h3>{{ completed_tasks }}</h3>
+                    <p>Tasks you have finished.</p>
+                </article>
+
+                <article class="dashboard-card">
+                    <span class="card-label">PENDING</span>
+                    <h3>{{ pending_tasks }}</h3>
+                    <p>Tasks still waiting for action.</p>
+                </article>
+
+                <article class="dashboard-card">
+                    <span class="card-label">OVERDUE</span>
+                    <h3>{{ overdue_tasks }}</h3>
+                    <p>Pending tasks past their deadlines.</p>
+                </article>
+
+            </section>
+
+            <!-- TASK COMPLETION PROGRESS -->
+
+            <section class="dashboard-card productivity-progress">
+                <div class="progress-heading">
+                    <div>
+                        <span class="card-label">YOUR PROGRESS</span>
+                        <h3>Task completion</h3>
+                        <p>Keep moving forward, one task at a time.</p>
+                    </div>
+
+                    <div class="progress-percentage">
+                        {% if total_tasks > 0 %}
+                            {{ ((completed_tasks / total_tasks) * 100) | round | int }}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div
+                    class="progress-track"
+                    role="progressbar"
+                    aria-label="Task completion progress"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="{{ ((completed_tasks / total_tasks) * 100) | round | int if total_tasks > 0 else 0 }}"
+                >
+                    <div
+                        class="progress-fill"
+                        style="--progress-width: {{ ((completed_tasks / total_tasks) * 100) if total_tasks > 0 else 0 }}%; width: var(--progress-width);"
+                    ></div>
+                </div>
+
+                <p class="progress-caption">
+                    {{ completed_tasks }} of {{ total_tasks }} tasks completed
+                </p>
+            </section>
+
+            <!-- UPCOMING DEADLINES -->
+
+            <section class="section-heading">
+                <h2>Upcoming Deadlines</h2>
+                <p>Your next five pending tasks, starting with the nearest deadline.</p>
+            </section>
+
+            {% if upcoming_tasks %}
+                <section class="upcoming-deadlines">
+                    {% for task in upcoming_tasks %}
+                        <article class="deadline-item">
+                            <div>
+                                <span class="card-label">
+                                    {{ task['category'] }}
+                                </span>
+
+                                <h3>{{ task['title'] }}</h3>
+
+                                <p>
+                                    <strong>Deadline:</strong>
+                                    {{ task['due_date'] }}
+                                </p>
+
+                                <p>
+                                    <strong>Status:</strong>
+                                    {{ task['status'] }}
+                                </p>
+
+                                <p>
+                                    <strong>Priority:</strong>
+                                    {{ task['priority'] }}
+                                </p>
+                            </div>
+
+                            <span class="deadline-priority">
+                                {{ task['priority'] }}
+                            </span>
+                        </article>
+                    {% endfor %}
+                </section>
+            {% else %}
+                <section class="dashboard-card">
+                    <h3>You're all caught up!</h3>
+
+                    <p>
+                        You have no upcoming pending tasks.
+                        Add a task to get started.
+                    </p>
+
+                    <a
+                        href="{{ url_for('tasks') }}"
+                        class="primary-button"
+                        style="display: inline-block; text-decoration: none;"
+                    >
+                        Add a task
+                    </a>
+                </section>
+            {% endif %}
+
+            <!-- TODAY'S SCHEDULE -->
+
+            <section class="section-heading">
+                <h2>Today's Schedule</h2>
+                <p>Your activities planned for today.</p>
+            </section>
+
+            {% if todays_activities %}
+                <section class="dashboard-grid">
+                    {% for activity in todays_activities %}
+                        <article class="dashboard-card">
+                            <span class="card-label">
+                                {{ activity['status'] }}
+                            </span>
+
+                            <h3>{{ activity['title'] }}</h3>
+
+                            {% if activity['description'] %}
+                                <p>{{ activity['description'] }}</p>
+                            {% endif %}
+
+                            <p>
+                                <strong>Start:</strong>
+                                {{ activity['start_time'] }}
+                                <br>
+
+                                <strong>End:</strong>
+                                {{ activity['end_time'] }}
+                            </p>
+                        </article>
+                    {% endfor %}
+                </section>
+            {% else %}
+                <section class="dashboard-card">
+                    <h3>Your day is open</h3>
+
+                    <p>
+                        You have no activities scheduled for today.
+                        Add an activity to organize your day.
+                    </p>
+
+                    <a
+                        href="{{ url_for('schedule') }}"
+                        class="primary-button"
+                        style="display: inline-block; text-decoration: none;"
+                    >
+                        Plan today's activities
+                    </a>
+                </section>
+            {% endif %}
+
+            <!-- UPCOMING ACTIVITIES -->
+
+            <section class="section-heading">
+                <h2>Upcoming Activities</h2>
+                <p>Your next five scheduled activities.</p>
+            </section>
+
+            {% if upcoming_activities %}
+                <section class="dashboard-grid">
+                    {% for activity in upcoming_activities %}
+                        <article class="dashboard-card">
+                            <span class="card-label">
+                                {{ activity['status'] }}
+                            </span>
+
+                            <h3>{{ activity['title'] }}</h3>
+
+                            <p>
+                                <strong>Date:</strong>
+                                {{ activity['activity_date'] }}
+                                <br>
+
+                                <strong>Start:</strong>
+                                {{ activity['start_time'] }}
+                                <br>
+
+                                <strong>End:</strong>
+                                {{ activity['end_time'] }}
+                            </p>
+                        </article>
+                    {% endfor %}
+                </section>
+            {% else %}
+                <section class="dashboard-card">
+                    <h3>Nothing planned yet</h3>
+
+                    <p>
+                        No future activities are scheduled.
+                        Plan ahead by adding an activity.
+                    </p>
+
+                    <a
+                        href="{{ url_for('schedule') }}"
+                        class="primary-button"
+                        style="display: inline-block; text-decoration: none;"
+                    >
+                        Add to schedule
+                    </a>
+                </section>
+            {% endif %}
+
+            <!-- MAIN LIFEOS WORKSPACES -->
+
+            <section class="section-heading">
+                <h2>Your Workspaces</h2>
+                <p>Access the different areas of your personal and professional life.</p>
+            </section>
+
+            <section class="dashboard-grid workspace-grid">
+
+                <article class="dashboard-card workspace-card">
+                    <span class="card-label">PLANNING</span>
+                    <h3>My Schedule</h3>
+
+                    <p>
+                        Plan your day, organize activities,
+                        and manage your time.
+                    </p>
+
+                    <a href="{{ url_for('schedule') }}" class="text-link">
+                        Open schedule →
+                    </a>
+                </article>
+
+                <article class="dashboard-card workspace-card">
+                    <span class="card-label">PRODUCTIVITY</span>
+                    <h3>Tasks &amp; Deadlines</h3>
+
+                    <p>
+                        Create tasks, track priorities,
+                        and stay on top of deadlines.
+                    </p>
+
+                    <a href="{{ url_for('tasks') }}" class="text-link">
+                        Manage tasks →
+                    </a>
+                </article>
+
+                <article class="dashboard-card workspace-card">
+                    <span class="card-label">BUSINESS</span>
+                    <h3>DIGITALK BATA SHOP</h3>
+
+                    <p>
+                        A dedicated workspace for shop operations,
+                        stock, orders, and business planning.
+                    </p>
+
+                    <span class="workspace-status">Workspace planned</span>
+                </article>
+
+                <article class="dashboard-card workspace-card">
+                    <span class="card-label">LOGISTICS</span>
+                    <h3>JG Logistics</h3>
+
+                    <p>
+                        Keep track of transport operations,
+                        business activities, and logistics goals.
+                    </p>
+
+                    <span class="workspace-status">Workspace planned</span>
+                </article>
+
+                <article class="dashboard-card workspace-card">
+                    <span class="card-label">LEARNING</span>
+                    <h3>Software Engineering</h3>
+
+                    <p>
+                        Organize your studies, programming projects,
+                        learning goals, and deadlines.
+                    </p>
+
+                    <span class="workspace-status">Workspace planned</span>
+                </article>
+
+                <article class="dashboard-card workspace-card">
+                    <span class="card-label">AI PROJECT</span>
+                    <h3>NOVA AI</h3>
+
+                    <p>
+                        Manage your AI development work,
+                        experiments, and Deriv demo-trading research.
+                    </p>
+
+                    <span class="workspace-status">Workspace planned</span>
+                </article>
+
+            </section>
+
+        </main>
+
+        <!-- FOOTER -->
+
+        <footer class="dashboard-footer">
+            <p>
+                LifeOS &copy; {{ now.year if now is defined else 2026 }}.
+                Your life, organized.
+            </p>
+        </footer>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
